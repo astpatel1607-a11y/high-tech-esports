@@ -13,7 +13,7 @@ export default function GameCard({ game, tournamentCount = 0 }) {
   return (
     <Link to="/tournaments" search={{ game: game.slug }} className="group block">
       <Panel className="overflow-hidden p-0 transition-all duration-300 group-hover:-translate-y-1 group-hover:border-primary/40">
-        <div className="relative h-36 overflow-hidden">
+        <div className="relative h-48 overflow-hidden">
           {game.banner_url ? (
             <Image
               src={game.banner_url}
@@ -28,18 +28,16 @@ export default function GameCard({ game, tournamentCount = 0 }) {
             <Crosshair className="h-3 w-3 text-primary" />
             {game.format === "tactical_fps" ? "Tactical FPS" : "Battle Royale"}
           </span>
-        </div>
-        <div className="p-4">
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="font-heading text-sm font-bold uppercase tracking-[0.1em] text-foreground">
+          <ChevronRight className="absolute right-3 top-3 h-4 w-4 text-white/70 transition-all group-hover:translate-x-0.5 group-hover:text-primary" />
+          <div className="absolute inset-x-0 bottom-0 p-4">
+            <h3 className="font-heading text-lg font-extrabold uppercase tracking-[0.08em] text-white">
               {game.name}
             </h3>
-            <ChevronRight className="h-4 w-4 text-muted-foreground transition-all group-hover:translate-x-0.5 group-hover:text-primary" />
+            <p className="mt-1 flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-primary">
+              <Users className="h-3.5 w-3.5" />
+              {tournamentCount} open tournament{tournamentCount === 1 ? "" : "s"}
+            </p>
           </div>
-          <p className="mt-1.5 flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
-            <Users className="h-3.5 w-3.5" />
-            {tournamentCount} open tournament{tournamentCount === 1 ? "" : "s"}
-          </p>
         </div>
       </Panel>
     </Link>
