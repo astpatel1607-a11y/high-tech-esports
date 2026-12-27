@@ -16,9 +16,9 @@ export default function AdminTabs() {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
 
   return (
-    <div className="no-scrollbar -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
+    <nav aria-label="Admin sections" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
       {TABS.map((tab) => {
-        const active = tab.to === "/admin" ? pathname === "/admin" : pathname.startsWith(tab.to);
+        const active = tab.to === "/admin" ? pathname.replace(/\/$/, "") === "/admin" : pathname.startsWith(tab.to);
         return (
           <Link
             key={tab.to}
@@ -34,6 +34,6 @@ export default function AdminTabs() {
           </Link>
         );
       })}
-    </div>
+    </nav>
   );
 }

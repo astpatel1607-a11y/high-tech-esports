@@ -50,7 +50,14 @@ export default function AnnouncementForm({ announcement, tournaments = [], trigg
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={(next) => {
+      if (next) {
+        setTitle(announcement?.title || ""); setBody(announcement?.body || "");
+        setType(announcement?.type || "general"); setTournamentId(announcement?.tournament_id || "none");
+        setPinned(Boolean(announcement?.pinned)); setPublished(announcement?.published !== false);
+      }
+      setOpen(next);
+    }}>
       <DialogTrigger asChild>
         <Button
           size="sm"

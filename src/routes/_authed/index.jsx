@@ -2,8 +2,11 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Gamepad2 } from "lucide-react";
 import GameCard from "@/components/games/GameCard";
-import EmptyState, { LoadingBlock } from "@/components/common/EmptyState";
-import { fetchGames, fetchTournaments } from "@/lib/queries";
+import EmptyState from "@/components/common/EmptyState";
+import { base44 } from "@/api/base44Client";
+import useEntityPage from "@/hooks/useEntityPage";
+import QueryFeedback from "@/components/common/QueryFeedback";
+import LoadMore from "@/components/common/LoadMore";
 
 export const Route = createFileRoute("/_authed/")({
   component: HomePage,
@@ -11,33 +14,17 @@ export const Route = createFileRoute("/_authed/")({
 });
 
 function HomePage() {
-  const { data, isLoading, isError } = useQuery({
-    queryKey: ["home-games"],
-    queryFn: async () => {
-      const [games, tournaments] = await Promise.all([fetchGames(), fetchTournaments()]);
-      return { games, tournaments };
-    },
+  const query = useEntityPage("Game", { is_active: { $ne: false } }, "sort_order", 12);
+  const { data: totals } = useQuery({
+    queryKey: ["home-tournament-counts"],
+    queryFn: () => base44.entities.Tournament.aggregate({
+      query: { published: true, status: { $in: ["upcoming", "live"] } },
+      groupBy: "game_slug",
+    }),
   });
-
-  if (isLoading) return <LoadingBlock label="Loading games" />;
-  if (isError || !data) {
-    return (
-      <EmptyState
-        icon={Gamepad2}
-        title="Couldn't load games"
-        description="Reload the page to try again."
-      />
-    );
-  }
-
-  const games = data.games.filter((game) => game.is_active !== false);
-
-  const counts = data.games.reduce((acc, game) => {
-    acc[game.slug] = data.tournaments.filter(
-      (row) => row.game_slug === game.slug && row.status !== "completed",
-    ).length;
-    return acc;
-  }, {});
+  if (query.isPending || query.isError) return <QueryFeedback query={query} label="Loading games" />;
+  const games = query.items;
+  const counts = Object.fromEntries((totals?.rows || []).map((row) => [row.game_slug, row.count]));
 
   return (
     <div className="animate-rise space-y-6">
@@ -64,6 +51,7 @@ function HomePage() {
           ))}
         </div>
       )}
+      {games.length > 0 && <LoadMore query={query} />}
     </div>
   );
 }

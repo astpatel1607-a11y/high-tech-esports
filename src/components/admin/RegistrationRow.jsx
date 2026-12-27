@@ -48,11 +48,13 @@ export default function RegistrationRow({ registration }) {
         </div>
       </div>
 
+      {Number(registration.entry_fee) > 0 && registration.payment_status !== "approved" && <p className="text-xs text-muted-foreground">Verify payment in Payments before approving this team.</p>}
+      <details className="text-xs text-muted-foreground"><summary className="cursor-pointer">View roster</summary><ul className="mt-2 space-y-1">{(registration.members || []).map((member, index) => <li key={index}>{member.ign || member.name} · {member.game_id || "No game ID"}{member.is_captain ? " · Captain" : ""}</li>)}</ul></details>
       <div className="flex flex-wrap items-center gap-1.5">
         <Button
           size="sm"
-          disabled={Boolean(busy) || registration.status === "approved"}
-          onClick={() => run("approve")}
+          disabled={Boolean(busy) || registration.status === "approved" || (Number(registration.entry_fee) > 0 && registration.payment_status !== "approved")}
+          onClick={() => run("approve", slot ? Number(slot) : undefined)}
           className="h-8 bg-emerald-500/15 font-heading text-[10px] font-bold uppercase tracking-[0.12em] text-emerald-300 hover:bg-emerald-500/25"
         >
           {busy === "approve" ? <Loader2 className="mr-1 h-3 w-3 animate-spin" /> : <Check className="mr-1 h-3 w-3" />} Approve

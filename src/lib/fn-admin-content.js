@@ -54,12 +54,26 @@ export const saveTournament = createServerFn({ method: "POST" })
     requireAdmin(context);
     const db = context.getBase44().asServiceRole;
 
+    const { items: games } = await db.entities.Game.filter({ slug: data.gameSlug }, { limit: 1 });
+    const game = games[0];
+    if (!game) throw new Error("Choose an existing game.");
+    if (data.scoringConfigId) {
+      const scoring = await db.entities.ScoringConfig.get(data.scoringConfigId);
+      if (scoring.game_slug !== game.slug) throw new Error("Choose a scoring profile for the selected game.");
+    }
+    if (data.id) {
+      const previous = await db.entities.Tournament.get(data.id);
+      const registered = await db.entities.Registration.count({ tournament_id: data.id, status: { $in: ["pending", "approved"] } });
+      if (registered > data.totalSlots) throw new Error("Total slots cannot be lower than current active registrations.");
+      if (previous.game_slug !== data.gameSlug && (registered || await db.entities.Match.count({ tournament_id: data.id }))) throw new Error("The game cannot change after registrations or matches exist.");
+    }
+    if (data.startTime && data.registrationClosesAt && new Date(data.registrationClosesAt) > new Date(data.startTime)) throw new Error("Registration must close before the tournament starts.");
     const payload = {
       name: data.name,
-      game_slug: data.gameSlug,
-      game_name: data.gameName,
+      game_slug: game.slug,
+      game_name: game.name,
       description: data.description,
-      banner_url: data.bannerUrl,
+      banner_url: data.bannerUrl || game.banner_url,
       match_format: data.matchFormat,
       map_pool: data.mapPool,
       rules: data.rules,
@@ -246,17 +260,26 @@ export const saveGame = createServerFn({ method: "POST" })
       is_active: data.isActive,
     };
 
-    if (!data.id) {
-      const found = await db.entities.Game.filter({ slug: data.slug }, { limit: 1 });
-      if ((found?.items || found || []).length > 0) {
-        throw Object.assign(new Error("That slug is already used by another game."), { status: 400 });
-      }
+    if (data.id) {
+      const previous = await db.entities.Game.get(data.id);
+      if (previous.slug !== data.slug) throw new Error("The game identifier cannot change. Edit its display name instead.");
     }
+    const found = await db.entities.Game.filter({ slug: data.slug, ...(data.id ? { id: { $ne: data.id } } : {}) }, { limit: 1 });
+    if (found.items.length) throw new Error("A game with this identifier already exists.");
+    if (!data.bannerUrl) throw new Error("Add a game photo before saving.");
 
     const record = data.id
       ? await db.entities.Game.update(data.id, payload)
       : await db.entities.Game.create(payload);
 
+    if (data.id) {
+      let changed;
+      do {
+        changed = await db.entities.Tournament.updateMany(
+          { game_slug: data.slug, game_name: { $ne: data.name } }, { $set: { game_name: data.name } },
+        );
+      } while (changed.has_more);
+    }
     await logAction(db, context.user, data.id ? "game_updated" : "game_created", "Game", record.id, data.name);
     return { id: record.id };
   });

@@ -6,12 +6,13 @@ import { base44 } from "@/api/base44Client";
 import Panel from "@/components/common/Panel";
 import SectionHeader from "@/components/common/SectionHeader";
 import StatTile from "@/components/admin/StatTile";
-import { LoadingBlock } from "@/components/common/EmptyState";
+import QueryFeedback from "@/components/common/QueryFeedback";
 import { getAdminOverview } from "@/lib/fn-admin";
 import { formatINR, formatSlotDate } from "@/lib/brand";
 
 export const Route = createFileRoute("/_authed/admin/")({
   component: AdminOverview,
+  head: () => ({ meta: [{ title: "Admin overview · High Tech Esports" }] }),
 });
 
 const asArray = (page) => (Array.isArray(page) ? page : page?.items || []);
@@ -19,7 +20,7 @@ const asArray = (page) => (Array.isArray(page) ? page : page?.items || []);
 function AdminOverview() {
   const overviewFn = useServerFn(getAdminOverview);
 
-  const { data, isLoading } = useQuery({
+  const query = useQuery({
     queryKey: ["admin-overview"],
     queryFn: async () => {
       const [overview, activity, pendingRegs, pendingPayments] = await Promise.all([
@@ -37,8 +38,8 @@ function AdminOverview() {
     },
   });
 
-  if (isLoading || !data) return <LoadingBlock label="Loading control room" />;
-  const { overview, activity, pendingRegs, pendingPayments } = data;
+  if (query.isPending || query.isError) return <QueryFeedback query={query} label="Loading control room" />;
+  const { overview, activity, pendingRegs, pendingPayments } = query.data;
 
   return (
     <div className="space-y-6">

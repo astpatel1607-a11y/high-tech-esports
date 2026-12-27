@@ -24,7 +24,7 @@ export default function TournamentForm({ tournament, games = [], configs = [], t
   const queryClient = useQueryClient();
   const save = useServerFn(saveTournament);
   const [open, setOpen] = useState(false);
-  const [form, setForm] = useState({
+  const initialForm = () => ({
     name: tournament?.name || "",
     gameSlug: tournament?.game_slug || games[0]?.slug || "",
     description: tournament?.description || "",
@@ -47,6 +47,7 @@ export default function TournamentForm({ tournament, games = [], configs = [], t
     registrationOpen: tournament?.registration_open !== false,
     paymentRequired: Boolean(tournament?.payment_required),
   });
+  const [form, setForm] = useState(initialForm);
   const [busy, setBusy] = useState(false);
 
   const set = (key, value) => setForm((prev) => ({ ...prev, [key]: value }));
@@ -62,7 +63,7 @@ export default function TournamentForm({ tournament, games = [], configs = [], t
           gameSlug: form.gameSlug,
           gameName: games.find((game) => game.slug === form.gameSlug)?.name || form.gameSlug,
           description: form.description,
-          bannerUrl: form.bannerUrl,
+          bannerUrl: form.bannerUrl || games.find((game) => game.slug === form.gameSlug)?.banner_url || "",
           matchFormat: form.matchFormat,
           mapPool: form.mapPool,
           rules: form.rules,
@@ -95,7 +96,7 @@ export default function TournamentForm({ tournament, games = [], configs = [], t
   const gameConfigs = configs.filter((config) => config.game_slug === form.gameSlug);
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={(next) => { if (next) setForm(initialForm()); setOpen(next); }}>
       <DialogTrigger asChild>
         <Button
           size="sm"
@@ -120,7 +121,7 @@ export default function TournamentForm({ tournament, games = [], configs = [], t
             </div>
             <div className="space-y-1.5">
               <Label className="text-[11px] uppercase tracking-wider text-muted-foreground">Game</Label>
-              <Select value={form.gameSlug} onValueChange={(value) => set("gameSlug", value)}>
+              <Select value={form.gameSlug} onValueChange={(value) => setForm((previous) => ({ ...previous, gameSlug: value, scoringConfigId: "", bannerUrl: previous.bannerUrl || games.find((game) => game.slug === value)?.banner_url || "" }))}>
                 <SelectTrigger className="h-9 text-xs"><SelectValue placeholder="Pick a game" /></SelectTrigger>
                 <SelectContent>
                   {games.map((game) => (

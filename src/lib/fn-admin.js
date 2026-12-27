@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
 import { buildStandings, pointsForResult } from "@/lib/scoring";
+import { registrationPatch } from "@/lib/registration-review.server";
 
 function requireAdmin(context) {
   if (context.user?.role !== "admin") {
@@ -31,7 +32,7 @@ export const getAdminOverview = createServerFn({ method: "GET" })
     requireAdmin(context);
     const db = context.getBase44().asServiceRole;
 
-    const [users, teams, tournaments, liveMatches, completedMatches, bookings, pendingRegs, payments] =
+    const [users, teams, tournaments, liveMatches, completedMatches, bookings, pendingRegs, payments, totals] =
       await Promise.all([
         db.entities.User.list(),
         db.entities.Team.count({}),
@@ -40,11 +41,12 @@ export const getAdminOverview = createServerFn({ method: "GET" })
         db.entities.Match.count({ status: "completed" }),
         db.entities.Registration.count({}),
         db.entities.Registration.count({ status: "pending" }),
-        db.entities.Payment.list({ sort: "-created_date", limit: 200 }),
+        db.entities.Payment.list({ sort: "-created_date", limit: 5 }),
+        db.entities.Payment.aggregate({ groupBy: "status", sum: ["amount"] }),
       ]);
 
-    const approved = payments.filter((row) => row.status === "approved");
-    const pendingPayments = payments.filter((row) => row.status === "pending");
+    const approved = totals.rows.find((row) => row.status === "approved");
+    const pendingPayments = totals.rows.find((row) => row.status === "pending");
 
     return {
       users: users.length,
@@ -54,9 +56,9 @@ export const getAdminOverview = createServerFn({ method: "GET" })
       completedMatches,
       bookings,
       pendingRegistrations: pendingRegs,
-      pendingPayments: pendingPayments.length,
-      revenue: approved.reduce((sum, row) => sum + Number(row.amount || 0), 0),
-      recentPayments: payments.slice(0, 5).map((row) => ({
+      pendingPayments: pendingPayments?.count || 0,
+      revenue: approved?.sum_amount || 0,
+      recentPayments: payments.items.map((row) => ({
         id: row.id,
         team_name: row.team_name,
         tournament_name: row.tournament_name,
@@ -83,33 +85,13 @@ export const reviewRegistration = createServerFn({ method: "POST" })
     const registration = await db.entities.Registration.get(data.registrationId);
     if (!registration) throw new Error("Registration not found.");
 
-    const patch = {};
-
-    if (data.action === "approve") {
-      patch.status = "approved";
-      if (data.slotNumber) patch.slot_number = data.slotNumber;
-    } else if (data.action === "reject") {
-      patch.status = "rejected";
-      patch.admin_note = "Rejected by admin";
-    } else {
-      if (!data.slotNumber) throw new Error("Choose a slot number.");
-      const { items: others } = await db.entities.Registration.filter(
-        { tournament_id: registration.tournament_id, slot_number: data.slotNumber, status: { $in: ["pending", "approved"] } },
-        { limit: 5 },
-      );
-      if (others.some((row) => row.id !== registration.id)) {
-        throw new Error(`Slot ${data.slotNumber} is already taken.`);
-      }
-      patch.slot_number = data.slotNumber;
-    }
-
+    const patch = await registrationPatch(db, registration, data);
     await db.entities.Registration.update(registration.id, patch);
 
-    const { items: active } = await db.entities.Registration.filter(
+    const active = await db.entities.Registration.count(
       { tournament_id: registration.tournament_id, status: { $in: ["pending", "approved"] } },
-      { limit: 200 },
     );
-    await db.entities.Tournament.update(registration.tournament_id, { slots_booked: active.length }).catch(() => null);
+    await db.entities.Tournament.update(registration.tournament_id, { slots_booked: active });
 
     const messages = {
       approve: `Your team ${registration.team_name} is approved for ${registration.tournament_name}. Slot #${patch.slot_number || registration.slot_number}.`,
@@ -154,6 +136,13 @@ export const reviewPayment = createServerFn({ method: "POST" })
     if (!payment) throw new Error("Payment not found.");
 
     const status = data.action === "approve" ? "approved" : "rejected";
+    if (payment.status === status) return { ok: true };
+    const registration = await db.entities.Registration.get(payment.registration_id);
+    if (payment.tournament_id !== registration.tournament_id || Number(payment.amount) !== Number(registration.entry_fee)) throw new Error("Payment details do not match the registration.");
+    if (data.action === "approve") {
+      const duplicate = await db.entities.Payment.count({ registration_id: registration.id, status: "approved", id: { $ne: payment.id } });
+      if (duplicate) throw new Error("This registration already has an approved payment.");
+    }
     await db.entities.Payment.update(payment.id, {
       status,
       reviewed_by: context.user.full_name || context.user.email,
@@ -161,9 +150,8 @@ export const reviewPayment = createServerFn({ method: "POST" })
       review_note: data.note,
     });
 
-    if (payment.registration_id) {
-      await db.entities.Registration.update(payment.registration_id, { payment_status: status }).catch(() => null);
-    }
+    const approvedPayments = await db.entities.Payment.count({ registration_id: registration.id, status: "approved" });
+    await db.entities.Registration.update(registration.id, { payment_status: approvedPayments ? "approved" : status });
 
     await notifyUser(
       db,
@@ -207,6 +195,12 @@ export const saveMatch = createServerFn({ method: "POST" })
     const tournament = await db.entities.Tournament.get(data.tournamentId);
     if (!tournament) throw new Error("Tournament not found.");
 
+    if (data.id) {
+      const previous = await db.entities.Match.get(data.id);
+      if (previous.tournament_id !== tournament.id) throw new Error("This match belongs to another tournament.");
+    }
+    const duplicate = await db.entities.Match.count({ tournament_id: tournament.id, match_number: data.matchNumber, ...(data.id ? { id: { $ne: data.id } } : {}) });
+    if (duplicate) throw new Error("That match number already exists in this tournament.");
     const payload = {
       tournament_id: tournament.id,
       tournament_name: tournament.name,
@@ -287,6 +281,17 @@ export const saveMatchResults = createServerFn({ method: "POST" })
     if (!match) throw new Error("Match not found.");
     const tournament = await db.entities.Tournament.get(match.tournament_id);
     if (!tournament) throw new Error("Tournament not found.");
+
+    const { items: games } = await db.entities.Game.filter({ slug: tournament.game_slug }, { limit: 1 });
+    if (!games[0] || games[0].format !== data.type) throw new Error("The scoring format does not match this game.");
+    const teamIds = data.rows.map((row) => row.team_id);
+    if (new Set(teamIds).size !== teamIds.length) throw new Error("Each team can appear only once.");
+    const { items: eligible } = await db.entities.Registration.filter({ tournament_id: tournament.id, status: "approved", team_id: { $in: teamIds } }, { limit: 200 });
+    const eligibleTeams = new Map(eligible.map((row) => [row.team_id, row]));
+    if (teamIds.some((id) => !eligibleTeams.has(id))) throw new Error("Results can only be entered for approved teams.");
+    data.rows = data.rows.map((row) => ({ ...row, team_name: eligibleTeams.get(row.team_id).team_name }));
+    if (data.playerStats.some((row) => !eligibleTeams.has(row.team_id))) throw new Error("Player statistics must belong to a team in these results.");
+    data.playerStats = data.playerStats.map((row) => ({ ...row, team_name: eligibleTeams.get(row.team_id).team_name }));
 
     if (data.type === "battle_royale") {
       const placements = data.rows.map((row) => Number(row.placement || 0));
@@ -414,7 +419,16 @@ export const setMatchState = createServerFn({ method: "POST" })
     const db = context.getBase44().asServiceRole;
     const patch = {};
     if (data.status) patch.status = data.status;
-    if (typeof data.publish === "boolean") patch.results_published = data.publish;
+    if (typeof data.publish === "boolean") {
+      const count = await db.entities.MatchResult.count({ match_id: data.matchId });
+      if (data.publish && !count) throw new Error("Save match results before publishing.");
+      for (const entity of [db.entities.MatchResult, db.entities.PlayerStat]) {
+        let updated;
+        do { updated = await entity.updateMany({ match_id: data.matchId, published: { $ne: data.publish } }, { $set: { published: data.publish } }); } while (updated.has_more);
+      }
+      patch.results_published = data.publish;
+      if (data.publish) patch.status = "completed";
+    }
     await db.entities.Match.update(data.matchId, patch);
     await logAction(db, context.user, "match_state", "Match", data.matchId, JSON.stringify(patch));
     return { ok: true };

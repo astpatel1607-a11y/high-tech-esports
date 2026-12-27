@@ -56,6 +56,7 @@ export default function ResultEntryDialog({ match, registrations = [], existingR
         }),
       ),
     );
+    setShowStats(existingStats.length > 0);
     setPublish(Boolean(match.results_published));
   }
 
@@ -95,18 +96,10 @@ export default function ResultEntryDialog({ match, registrations = [], existingR
       return;
     }
 
-    const statsPayload = showStats
-      ? playerStats
-          .filter((row) => num(row.kills) || num(row.deaths) || num(row.assists))
-          .map((row) => ({
-            team_id: row.team_id,
-            team_name: row.team_name,
-            player_name: row.player_name,
-            kills: num(row.kills),
-            deaths: num(row.deaths),
-            assists: num(row.assists),
-          }))
-      : [];
+    const includedTeams = new Set(payloadRows.map((row) => row.team_id));
+    const statsPayload = playerStats
+      .filter((row) => includedTeams.has(row.team_id) && [row.kills, row.deaths, row.assists].some((value) => value !== ""))
+      .map((row) => ({ team_id: row.team_id, team_name: row.team_name, player_name: row.player_name, kills: num(row.kills), deaths: num(row.deaths), assists: num(row.assists) }));
 
     setBusy(true);
     try {

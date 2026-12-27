@@ -77,8 +77,18 @@ export default function GameForm({ game, triggerLabel = "Add game" }) {
     }
   }
 
+  function changeOpen(next) {
+    if (next) {
+      setName(game?.name || ""); setSlug(game?.slug || "");
+      setShortName(game?.short_name || ""); setFormat(game?.format || "battle_royale");
+      setTagline(game?.tagline || ""); setBannerUrl(game?.banner_url || "");
+      setSortOrder(String(game?.sort_order ?? 0)); setIsActive(game?.is_active !== false);
+    }
+    setOpen(next);
+  }
+
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={changeOpen}>
       <DialogTrigger asChild>
         <Button
           size="sm"
@@ -137,7 +147,7 @@ export default function GameForm({ game, triggerLabel = "Add game" }) {
           <div className="grid grid-cols-2 gap-2">
             <div className="space-y-1.5">
               <Label className="text-[11px] uppercase tracking-wider text-muted-foreground">Slug</Label>
-              <Input value={slug} onChange={(event) => setSlug(event.target.value)} placeholder="free-fire-max" className="h-9 text-xs" />
+              <Input value={slug} disabled={Boolean(game)} onChange={(event) => setSlug(event.target.value)} placeholder="free-fire-max" className="h-9 text-xs" />
             </div>
             <div className="space-y-1.5">
               <Label className="text-[11px] uppercase tracking-wider text-muted-foreground">Short name</Label>
@@ -172,7 +182,7 @@ export default function GameForm({ game, triggerLabel = "Add game" }) {
             <Switch checked={isActive} onCheckedChange={setIsActive} />
           </div>
 
-          <Button type="submit" disabled={busy || uploading} className="h-10 w-full font-heading text-[10px] font-bold uppercase tracking-[0.14em]">
+          <Button type="submit" disabled={busy || uploading || !bannerUrl.trim()} className="h-10 w-full font-heading text-[10px] font-bold uppercase tracking-[0.14em]">
             {busy && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />}
             {game ? "Save changes" : "Add game"}
           </Button>

@@ -4,6 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { Check, Loader2, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import StatusBadge from "@/components/common/StatusBadge";
 import { formatINR, formatSlotDate } from "@/lib/brand";
 import { reviewPayment } from "@/lib/fn-admin";
@@ -12,11 +13,12 @@ export default function PaymentRow({ payment }) {
   const queryClient = useQueryClient();
   const review = useServerFn(reviewPayment);
   const [busy, setBusy] = useState("");
+  const [note, setNote] = useState("");
 
   async function run(action) {
     setBusy(action);
     try {
-      await review({ data: { paymentId: payment.id, action } });
+      await review({ data: { paymentId: payment.id, action, note } });
       toast.success(action === "approve" ? "Payment approved." : "Payment rejected.");
       queryClient.invalidateQueries();
     } catch (error) {
@@ -37,13 +39,15 @@ export default function PaymentRow({ payment }) {
         </p>
         <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-muted-foreground/70">
           {payment.user_name} · {formatSlotDate(payment.created_date)}
+          {payment.note ? ` · Player note: ${payment.note}` : ""}
           {payment.review_note ? ` · ${payment.review_note}` : ""}
         </p>
       </div>
-      <div className="flex items-center gap-1.5">
+      <div className="flex flex-wrap items-center gap-1.5">
         <StatusBadge status={payment.status} />
-        {payment.status === "pending" && (
+        {payment.status !== "approved" && (
           <>
+            <Input aria-label="Payment review note" placeholder="Review note (optional)" value={note} onChange={(event) => setNote(event.target.value)} maxLength={200} className="w-48 text-xs" />
             <Button
               size="sm"
               disabled={Boolean(busy)}

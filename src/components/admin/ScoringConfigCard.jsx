@@ -9,8 +9,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { saveScoringConfig } from "@/lib/fn-admin-content";
+import DeleteScoringProfile from "@/components/admin/DeleteScoringProfile";
 
-export default function ScoringConfigCard({ config }) {
+export default function ScoringConfigCard({ config, gameName }) {
   const queryClient = useQueryClient();
   const save = useServerFn(saveScoringConfig);
   const [placement, setPlacement] = useState((config.placement_points || []).join(", "));
@@ -54,7 +55,7 @@ export default function ScoringConfigCard({ config }) {
           <div>
             <p className="font-heading text-[12px] font-bold uppercase tracking-[0.06em] text-foreground">{config.name}</p>
             <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-muted-foreground">
-              {config.game_slug} · {config.type === "tactical_fps" ? "series scoring" : "placement scoring"}
+              {gameName || config.name} · {config.type === "tactical_fps" ? "series scoring" : "placement scoring"}
               {config.is_default ? " · default" : ""}
             </p>
           </div>
@@ -93,6 +94,7 @@ export default function ScoringConfigCard({ config }) {
           <Label className="text-[10px] uppercase tracking-wider text-muted-foreground">Notes</Label>
           <Textarea value={notes} onChange={(event) => setNotes(event.target.value)} rows={2} maxLength={400} className="text-xs" />
         </div>
+        <DeleteScoringProfile config={config} />
       </form>
     </Panel>
   );

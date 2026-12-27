@@ -1,69 +1,34 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Trophy } from "lucide-react";
 import { useState } from "react";
+import { Trophy } from "lucide-react";
+import useEntityPage from "@/hooks/useEntityPage";
 import Panel from "@/components/common/Panel";
-import EmptyState, { LoadingBlock } from "@/components/common/EmptyState";
+import EmptyState from "@/components/common/EmptyState";
+import QueryFeedback from "@/components/common/QueryFeedback";
+import LoadMore from "@/components/common/LoadMore";
+import StatusFilter from "@/components/admin/StatusFilter";
 import TournamentForm from "@/components/admin/TournamentForm";
 import TournamentAdminRow from "@/components/admin/TournamentAdminRow";
-import { fetchAllTournaments, fetchConfigs, fetchGames } from "@/lib/queries";
-import { cn } from "@/lib/utils";
+import { fetchConfigs, fetchGames } from "@/lib/queries";
 
 export const Route = createFileRoute("/_authed/admin/tournaments")({
   component: AdminTournaments,
+  head: () => ({ meta: [{ title: "Manage tournaments · High Tech Esports" }] }),
 });
 
-const FILTERS = ["all", "upcoming", "live", "completed"];
-
 function AdminTournaments() {
-  const [filter, setFilter] = useState("all");
-
-  const { data, isLoading } = useQuery({
-    queryKey: ["admin-tournaments"],
-    queryFn: async () => {
-      const [tournaments, games, configs] = await Promise.all([
-        fetchAllTournaments(),
-        fetchGames(),
-        fetchConfigs(),
-      ]);
-      return { tournaments, games, configs };
-    },
-  });
-
-  if (isLoading || !data) return <LoadingBlock label="Loading tournaments" />;
-
-  const rows = data.tournaments.filter((row) => filter === "all" || row.status === filter);
-
-  return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
-        {FILTERS.map((key) => (
-          <button
-            key={key}
-            type="button"
-            onClick={() => setFilter(key)}
-            className={cn(
-              "rounded-full border px-3 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] transition-colors",
-              filter === key ? "border-primary/40 bg-primary/10 text-primary" : "border-white/10 text-muted-foreground hover:text-foreground",
-            )}
-          >
-            {key}
-          </button>
-        ))}
-        <div className="ml-auto">
-          <TournamentForm games={data.games} configs={data.configs} />
-        </div>
-      </div>
-
-      {rows.length === 0 ? (
-        <EmptyState icon={Trophy} title="No tournaments here" description="Create one to open registrations for a game." />
-      ) : (
-        <Panel className="divide-y divide-white/5 p-2">
-          {rows.map((tournament) => (
-            <TournamentAdminRow key={tournament.id} tournament={tournament} games={data.games} configs={data.configs} />
-          ))}
-        </Panel>
-      )}
-    </div>
-  );
+  const [status, setStatus] = useState("all");
+  const query = useEntityPage("Tournament", status === "all" ? {} : { status });
+  const choices = useQuery({ queryKey: ["admin-tournament-choices"], queryFn: async () => {
+    const [games, configs] = await Promise.all([fetchGames(), fetchConfigs()]); return { games, configs };
+  } });
+  if (query.isPending || query.isError) return <QueryFeedback query={query} label="Loading tournaments" />;
+  if (choices.isPending || choices.isError) return <QueryFeedback query={choices} label="Loading games" />;
+  return <div className="space-y-4">
+    <div className="flex flex-wrap items-center justify-between gap-3"><StatusFilter options={["all", "upcoming", "live", "completed", "cancelled"]} value={status} onChange={setStatus} /><TournamentForm {...choices.data} /></div>
+    {!query.items.length ? <EmptyState icon={Trophy} title="No tournaments here" description="Create one to open registrations for a game." /> :
+      <Panel className="divide-y divide-border p-2">{query.items.map((tournament) => <TournamentAdminRow key={tournament.id} tournament={tournament} {...choices.data} />)}</Panel>}
+    <LoadMore query={query} />
+  </div>;
 }
