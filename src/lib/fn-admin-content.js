@@ -1,0 +1,217 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { requireUser } from "@/lib/auth-middleware";
+
+function requireAdmin(context) {
+  if (context.user?.role !== "admin") {
+    throw Object.assign(new Error("Administrators only."), { status: 403 });
+  }
+}
+
+async function logAction(db, user, action, targetType, targetId, details) {
+  await db.entities.ActivityLog.create({
+    admin_id: user.id,
+    admin_name: user.full_name || user.email,
+    action,
+    target_type: targetType,
+    target_id: targetId || "",
+    details: details || "",
+  });
+}
+
+const toIso = (value) => (value ? new Date(value).toISOString() : "");
+
+export const saveTournament = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(
+    z.object({
+      id: z.string().optional(),
+      name: z.string().trim().min(3).max(80),
+      gameSlug: z.string().trim().min(1).max(30),
+      gameName: z.string().trim().max(40).optional().default(""),
+      description: z.string().trim().max(1500).optional().default(""),
+      bannerUrl: z.string().trim().max(500).optional().default(""),
+      matchFormat: z.string().trim().max(80).optional().default(""),
+      mapPool: z.string().trim().max(200).optional().default(""),
+      rules: z.string().trim().max(4000).optional().default(""),
+      entryFee: z.number().min(0).max(1000000).optional().default(0),
+      prizePool: z.number().min(0).max(100000000).optional().default(0),
+      totalSlots: z.number().int().min(1).max(200).optional().default(16),
+      startTime: z.string().optional().default(""),
+      registrationClosesAt: z.string().optional().default(""),
+      roomRevealAt: z.string().optional().default(""),
+      scoringConfigId: z.string().optional().default(""),
+      status: z.enum(["upcoming", "live", "completed", "cancelled"]).optional().default("upcoming"),
+      tieBreaker: z.string().trim().max(40).optional().default("total_points"),
+      contactNote: z.string().trim().max(200).optional().default(""),
+      published: z.boolean().optional().default(false),
+      featured: z.boolean().optional().default(false),
+      registrationOpen: z.boolean().optional().default(true),
+      paymentRequired: z.boolean().optional().default(false),
+    }),
+  )
+  .handler(async ({ data, context }) => {
+    requireAdmin(context);
+    const db = context.getBase44().asServiceRole;
+
+    const payload = {
+      name: data.name,
+      game_slug: data.gameSlug,
+      game_name: data.gameName,
+      description: data.description,
+      banner_url: data.bannerUrl,
+      match_format: data.matchFormat,
+      map_pool: data.mapPool,
+      rules: data.rules,
+      entry_fee: data.entryFee,
+      prize_pool: data.prizePool,
+      total_slots: data.totalSlots,
+      start_time: toIso(data.startTime),
+      registration_closes_at: toIso(data.registrationClosesAt),
+      room_reveal_at: toIso(data.roomRevealAt),
+      scoring_config_id: data.scoringConfigId,
+      status: data.status,
+      tie_breaker: data.tieBreaker,
+      contact_note: data.contactNote,
+      published: data.published,
+      featured: data.featured,
+      registration_open: data.registrationOpen,
+      payment_required: data.paymentRequired,
+    };
+
+    const tournament = data.id
+      ? await db.entities.Tournament.update(data.id, payload)
+      : await db.entities.Tournament.create({ ...payload, slots_booked: 0 });
+
+    await logAction(
+      db,
+      context.user,
+      data.id ? "tournament_updated" : "tournament_created",
+      "Tournament",
+      tournament.id,
+      data.name,
+    );
+
+    return { id: tournament.id };
+  });
+
+export const setTournamentFlags = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(
+    z.object({
+      tournamentId: z.string().min(1),
+      published: z.boolean().optional(),
+      featured: z.boolean().optional(),
+      registrationOpen: z.boolean().optional(),
+      status: z.enum(["upcoming", "live", "completed", "cancelled"]).optional(),
+    }),
+  )
+  .handler(async ({ data, context }) => {
+    requireAdmin(context);
+    const db = context.getBase44().asServiceRole;
+    const patch = {};
+    if (typeof data.published === "boolean") patch.published = data.published;
+    if (typeof data.featured === "boolean") patch.featured = data.featured;
+    if (typeof data.registrationOpen === "boolean") patch.registration_open = data.registrationOpen;
+    if (data.status) patch.status = data.status;
+
+    const tournament = await db.entities.Tournament.update(data.tournamentId, patch);
+    await logAction(db, context.user, "tournament_flags", "Tournament", data.tournamentId, JSON.stringify(patch));
+    return { id: tournament.id };
+  });
+
+export const deleteTournament = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ tournamentId: z.string().min(1) }))
+  .handler(async ({ data, context }) => {
+    requireAdmin(context);
+    const db = context.getBase44().asServiceRole;
+
+    await db.entities.MatchResult.deleteMany({ tournament_id: data.tournamentId });
+    await db.entities.PlayerStat.deleteMany({ tournament_id: data.tournamentId });
+    await db.entities.MatchRoom.deleteMany({ tournament_id: data.tournamentId });
+    await db.entities.Match.deleteMany({ tournament_id: data.tournamentId });
+    await db.entities.Payment.deleteMany({ tournament_id: data.tournamentId });
+    await db.entities.Registration.deleteMany({ tournament_id: data.tournamentId });
+    await db.entities.Tournament.delete(data.tournamentId);
+
+    await logAction(db, context.user, "tournament_deleted", "Tournament", data.tournamentId, "");
+    return { ok: true };
+  });
+
+export const saveAnnouncement = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(
+    z.object({
+      id: z.string().optional(),
+      title: z.string().trim().min(3).max(80),
+      body: z.string().trim().min(3).max(1500),
+      type: z.enum(["general", "match", "room_details", "update"]).optional().default("general"),
+      tournamentId: z.string().optional().default(""),
+      pinned: z.boolean().optional().default(false),
+      published: z.boolean().optional().default(true),
+    }),
+  )
+  .handler(async ({ data, context }) => {
+    requireAdmin(context);
+    const db = context.getBase44().asServiceRole;
+    const payload = {
+      title: data.title,
+      body: data.body,
+      type: data.type,
+      tournament_id: data.tournamentId,
+      pinned: data.pinned,
+      published: data.published,
+      author_name: context.user.full_name || context.user.email,
+    };
+    const record = data.id
+      ? await db.entities.Announcement.update(data.id, payload)
+      : await db.entities.Announcement.create(payload);
+
+    await logAction(
+      db,
+      context.user,
+      data.id ? "announcement_updated" : "announcement_created",
+      "Announcement",
+      record.id,
+      data.title,
+    );
+    return { id: record.id };
+  });
+
+export const deleteAnnouncement = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ announcementId: z.string().min(1) }))
+  .handler(async ({ data, context }) => {
+    requireAdmin(context);
+    const db = context.getBase44().asServiceRole;
+    await db.entities.Announcement.delete(data.announcementId);
+    await logAction(db, context.user, "announcement_deleted", "Announcement", data.announcementId, "");
+    return { ok: true };
+  });
+
+export const saveScoringConfig = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(
+    z.object({
+      id: z.string().min(1),
+      placementPoints: z.array(z.number().min(0).max(1000)).max(64),
+      killPoints: z.number().min(0).max(100),
+      winPoints: z.number().min(0).max(100),
+      mapWinPoints: z.number().min(0).max(100),
+      notes: z.string().trim().max(400).optional().default(""),
+    }),
+  )
+  .handler(async ({ data, context }) => {
+    requireAdmin(context);
+    const db = context.getBase44().asServiceRole;
+    await db.entities.ScoringConfig.update(data.id, {
+      placement_points: data.placementPoints,
+      kill_points: data.killPoints,
+      win_points: data.winPoints,
+      map_win_points: data.mapWinPoints,
+      notes: data.notes,
+    });
+    await logAction(db, context.user, "scoring_updated", "ScoringConfig", data.id, "");
+    return { ok: true };
+  });
