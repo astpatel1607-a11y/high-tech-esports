@@ -30,6 +30,8 @@ function HomePage() {
     );
   }
 
+  const games = data.games.filter((game) => game.is_active !== false);
+
   const counts = data.games.reduce((acc, game) => {
     acc[game.slug] = data.tournaments.filter(
       (row) => row.game_slug === game.slug && row.status !== "completed",
@@ -49,7 +51,7 @@ function HomePage() {
         </p>
       </div>
 
-      {data.games.length === 0 ? (
+      {games.length === 0 ? (
         <EmptyState
           icon={Gamepad2}
           title="No games listed"
@@ -57,7 +59,7 @@ function HomePage() {
         />
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {data.games.map((game) => (
+          {games.map((game) => (
             <GameCard key={game.id || game.slug} game={game} tournamentCount={counts[game.slug] || 0} />
           ))}
         </div>

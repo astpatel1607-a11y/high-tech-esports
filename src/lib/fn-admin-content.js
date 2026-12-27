@@ -215,3 +215,69 @@ export const saveScoringConfig = createServerFn({ method: "POST" })
     await logAction(db, context.user, "scoring_updated", "ScoringConfig", data.id, "");
     return { ok: true };
   });
+
+export const saveGame = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(
+    z.object({
+      id: z.string().optional(),
+      name: z.string().trim().min(2).max(40),
+      slug: z.string().trim().min(2).max(30).regex(/^[a-z0-9-]+$/),
+      shortName: z.string().trim().max(12).optional().default(""),
+      format: z.enum(["battle_royale", "tactical_fps"]).optional().default("battle_royale"),
+      tagline: z.string().trim().max(120).optional().default(""),
+      bannerUrl: z.string().trim().max(500).optional().default(""),
+      sortOrder: z.number().int().min(0).max(999).optional().default(0),
+      isActive: z.boolean().optional().default(true),
+    }),
+  )
+  .handler(async ({ data, context }) => {
+    requireAdmin(context);
+    const db = context.getBase44().asServiceRole;
+
+    const payload = {
+      name: data.name,
+      slug: data.slug,
+      short_name: data.shortName,
+      format: data.format,
+      tagline: data.tagline,
+      banner_url: data.bannerUrl,
+      sort_order: data.sortOrder,
+      is_active: data.isActive,
+    };
+
+    if (!data.id) {
+      const found = await db.entities.Game.filter({ slug: data.slug }, { limit: 1 });
+      if ((found?.items || found || []).length > 0) {
+        throw Object.assign(new Error("That slug is already used by another game."), { status: 400 });
+      }
+    }
+
+    const record = data.id
+      ? await db.entities.Game.update(data.id, payload)
+      : await db.entities.Game.create(payload);
+
+    await logAction(db, context.user, data.id ? "game_updated" : "game_created", "Game", record.id, data.name);
+    return { id: record.id };
+  });
+
+export const deleteGame = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ gameId: z.string().min(1) }))
+  .handler(async ({ data, context }) => {
+    requireAdmin(context);
+    const db = context.getBase44().asServiceRole;
+
+    const game = await db.entities.Game.get(data.gameId);
+    const used = await db.entities.Tournament.filter({ game_slug: game.slug }, { limit: 1 });
+    if ((used?.items || used || []).length > 0) {
+      throw Object.assign(
+        new Error("This game already has tournaments. Deactivate it instead of deleting."),
+        { status: 400 },
+      );
+    }
+
+    await db.entities.Game.delete(data.gameId);
+    await logAction(db, context.user, "game_deleted", "Game", data.gameId, game.name);
+    return { ok: true };
+  });

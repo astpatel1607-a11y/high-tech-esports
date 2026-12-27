@@ -24,7 +24,7 @@ export default function TournamentCard({ tournament }) {
             <StatusBadge status={tournament.status} />
           </div>
           <span className="absolute bottom-2.5 right-3 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-foreground/80">
-            {tournament.game_name}
+            {tournament.game_name || tournament.game_slug}
           </span>
         </div>
 

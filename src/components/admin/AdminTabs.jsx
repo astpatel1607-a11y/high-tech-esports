@@ -3,6 +3,7 @@ import { cn } from "@/lib/utils";
 
 const TABS = [
   { label: "Overview", to: "/admin" },
+  { label: "Games", to: "/admin/games" },
   { label: "Tournaments", to: "/admin/tournaments" },
   { label: "Registrations", to: "/admin/registrations" },
   { label: "Payments", to: "/admin/payments" },
