@@ -1,12 +1,12 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { ADMIN_NAV, MAIN_NAV, isActivePath } from "@/components/nav/navItems";
+import { ADMIN_NAV, BOTTOM_NAV, isActivePath } from "@/components/nav/navItems";
 import { useAuth } from "@/lib/AuthContext";
 import { cn } from "@/lib/utils";
 
 export default function BottomNav() {
   const { user } = useAuth();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const links = user?.role === "admin" ? [...MAIN_NAV, ADMIN_NAV] : MAIN_NAV;
+  const links = user?.role === "admin" ? [...BOTTOM_NAV, ADMIN_NAV] : BOTTOM_NAV;
 
   return (
     <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-[hsl(222_58%_5%_/_0.96)] backdrop-blur-xl lg:hidden">

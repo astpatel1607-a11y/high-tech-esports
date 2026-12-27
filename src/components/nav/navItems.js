@@ -8,6 +8,12 @@ export const MAIN_NAV = [
   { label: "Profile", to: "/profile", icon: User },
 ];
 
+export const BOTTOM_NAV = [
+  { label: "Home", to: "/", icon: Home },
+  { label: "Tournaments", to: "/tournaments", icon: Trophy },
+  { label: "Profile", to: "/profile", icon: User },
+];
+
 export const ADMIN_NAV = { label: "Admin Panel", to: "/admin", icon: Shield };
 
 export function isActivePath(pathname, to) {
