@@ -1,0 +1,129 @@
+{
+  "name": "Registration",
+  "type": "object",
+  "properties": {
+    "tournament_id": {
+      "type": "string"
+    },
+    "tournament_name": {
+      "type": "string"
+    },
+    "game_slug": {
+      "type": "string"
+    },
+    "team_id": {
+      "type": "string"
+    },
+    "team_name": {
+      "type": "string"
+    },
+    "team_tag": {
+      "type": "string"
+    },
+    "captain_user_id": {
+      "type": "string"
+    },
+    "captain_name": {
+      "type": "string"
+    },
+    "captain_ign": {
+      "type": "string"
+    },
+    "captain_game_id": {
+      "type": "string"
+    },
+    "members": {
+      "type": "array"
+    },
+    "slot_number": {
+      "type": "number"
+    },
+    "entry_fee": {
+      "type": "number",
+      "default": 0
+    },
+    "status": {
+      "type": "enum",
+      "enum": [
+        "pending",
+        "approved",
+        "rejected",
+        "cancelled"
+      ],
+      "enumColors": [
+        "yellow",
+        "green",
+        "red",
+        "gray"
+      ],
+      "default": "pending"
+    },
+    "payment_status": {
+      "type": "enum",
+      "enum": [
+        "not_required",
+        "pending",
+        "approved",
+        "rejected"
+      ],
+      "enumColors": [
+        "gray",
+        "yellow",
+        "green",
+        "red"
+      ],
+      "default": "not_required"
+    },
+    "admin_note": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "tournament_id",
+    "team_name"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "data.captain_user_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

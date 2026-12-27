@@ -1,0 +1,68 @@
+{
+  "name": "Match",
+  "type": "object",
+  "properties": {
+    "tournament_id": {
+      "type": "string"
+    },
+    "tournament_name": {
+      "type": "string"
+    },
+    "game_slug": {
+      "type": "string"
+    },
+    "match_number": {
+      "type": "number",
+      "default": 1
+    },
+    "map": {
+      "type": "string"
+    },
+    "scheduled_time": {
+      "type": "string"
+    },
+    "status": {
+      "type": "enum",
+      "enum": [
+        "scheduled",
+        "live",
+        "completed"
+      ],
+      "enumColors": [
+        "blue",
+        "red",
+        "green"
+      ],
+      "default": "scheduled"
+    },
+    "results_published": {
+      "type": "boolean",
+      "default": false
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "tournament_id",
+    "match_number"
+  ],
+  "rls": {
+    "read": {},
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "name": "ScoringConfig",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string"
+    },
+    "game_slug": {
+      "type": "string"
+    },
+    "type": {
+      "type": "enum",
+      "enum": [
+        "battle_royale",
+        "tactical_fps"
+      ],
+      "enumColors": [
+        "yellow",
+        "blue"
+      ]
+    },
+    "placement_points": {
+      "type": "array"
+    },
+    "kill_points": {
+      "type": "number",
+      "default": 1
+    },
+    "win_points": {
+      "type": "number",
+      "default": 3
+    },
+    "map_win_points": {
+      "type": "number",
+      "default": 1
+    },
+    "tie_breakers": {
+      "type": "array"
+    },
+    "is_default": {
+      "type": "boolean",
+      "default": false
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "name",
+    "game_slug"
+  ],
+  "rls": {
+    "read": {},
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

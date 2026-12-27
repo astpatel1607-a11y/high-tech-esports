@@ -1,0 +1,92 @@
+{
+  "name": "MatchResult",
+  "type": "object",
+  "properties": {
+    "match_id": {
+      "type": "string"
+    },
+    "tournament_id": {
+      "type": "string"
+    },
+    "game_slug": {
+      "type": "string"
+    },
+    "match_number": {
+      "type": "number"
+    },
+    "team_id": {
+      "type": "string"
+    },
+    "team_name": {
+      "type": "string"
+    },
+    "placement": {
+      "type": "number"
+    },
+    "kills": {
+      "type": "number",
+      "default": 0
+    },
+    "booyah": {
+      "type": "boolean",
+      "default": false
+    },
+    "map_wins": {
+      "type": "number",
+      "default": 0
+    },
+    "map_losses": {
+      "type": "number",
+      "default": 0
+    },
+    "series_won": {
+      "type": "boolean",
+      "default": false
+    },
+    "series_score": {
+      "type": "string"
+    },
+    "placement_points": {
+      "type": "number",
+      "default": 0
+    },
+    "kill_points": {
+      "type": "number",
+      "default": 0
+    },
+    "total_points": {
+      "type": "number",
+      "default": 0
+    },
+    "mvp_player": {
+      "type": "string"
+    },
+    "published": {
+      "type": "boolean",
+      "default": false
+    }
+  },
+  "required": [
+    "match_id",
+    "tournament_id",
+    "team_id"
+  ],
+  "rls": {
+    "read": {},
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

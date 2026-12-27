@@ -1,0 +1,119 @@
+{
+  "name": "Tournament",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string"
+    },
+    "game_slug": {
+      "type": "string"
+    },
+    "game_name": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "banner_url": {
+      "type": "string"
+    },
+    "match_format": {
+      "type": "string"
+    },
+    "map_pool": {
+      "type": "string"
+    },
+    "rules": {
+      "type": "string"
+    },
+    "entry_fee": {
+      "type": "number",
+      "default": 0
+    },
+    "prize_pool": {
+      "type": "number",
+      "default": 0
+    },
+    "total_slots": {
+      "type": "number",
+      "default": 0
+    },
+    "slots_booked": {
+      "type": "number",
+      "default": 0
+    },
+    "start_time": {
+      "type": "string"
+    },
+    "registration_closes_at": {
+      "type": "string"
+    },
+    "registration_open": {
+      "type": "boolean",
+      "default": true
+    },
+    "published": {
+      "type": "boolean",
+      "default": false
+    },
+    "featured": {
+      "type": "boolean",
+      "default": false
+    },
+    "status": {
+      "type": "enum",
+      "enum": [
+        "upcoming",
+        "live",
+        "completed",
+        "cancelled"
+      ],
+      "enumColors": [
+        "blue",
+        "red",
+        "gray",
+        "gray"
+      ],
+      "default": "upcoming"
+    },
+    "scoring_config_id": {
+      "type": "string"
+    },
+    "tie_breaker": {
+      "type": "string",
+      "default": "total_points"
+    },
+    "room_reveal_at": {
+      "type": "string"
+    },
+    "payment_required": {
+      "type": "boolean",
+      "default": false
+    },
+    "contact_note": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "name",
+    "game_slug"
+  ],
+  "rls": {
+    "read": {},
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
