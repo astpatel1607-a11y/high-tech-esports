@@ -3,7 +3,7 @@ import { buildStandings } from "@/lib/scoring";
 
 const asArray = (page) => (Array.isArray(page) ? page : page?.items || []);
 
-export const fetchGames = () => asArray(base44.entities.Game.list({ sort: "sort_order", limit: 20 }));
+export const fetchGames = () => asArray(base44.entities.Game.list("sort_order", 20));
 
 export const fetchTournaments = () =>
   asArray(base44.entities.Tournament.filter({ published: true }, { sort: "start_time", limit: 100 }));

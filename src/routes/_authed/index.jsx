@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
+import { Gamepad2 } from "lucide-react";
 import GameCard from "@/components/games/GameCard";
-import { LoadingBlock } from "@/components/common/EmptyState";
+import EmptyState, { LoadingBlock } from "@/components/common/EmptyState";
 import { fetchGames, fetchTournaments } from "@/lib/queries";
 
 export const Route = createFileRoute("/_authed/")({
@@ -10,7 +11,7 @@ export const Route = createFileRoute("/_authed/")({
 });
 
 function HomePage() {
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError } = useQuery({
     queryKey: ["home-games"],
     queryFn: async () => {
       const [games, tournaments] = await Promise.all([fetchGames(), fetchTournaments()]);
@@ -18,7 +19,16 @@ function HomePage() {
     },
   });
 
-  if (isLoading || !data) return <LoadingBlock label="Loading games" />;
+  if (isLoading) return <LoadingBlock label="Loading games" />;
+  if (isError || !data) {
+    return (
+      <EmptyState
+        icon={Gamepad2}
+        title="Couldn't load games"
+        description="Reload the page to try again."
+      />
+    );
+  }
 
   const counts = data.games.reduce((acc, game) => {
     acc[game.slug] = data.tournaments.filter(
@@ -39,11 +49,19 @@ function HomePage() {
         </p>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {data.games.map((game) => (
-          <GameCard key={game.id || game.slug} game={game} tournamentCount={counts[game.slug] || 0} />
-        ))}
-      </div>
+      {data.games.length === 0 ? (
+        <EmptyState
+          icon={Gamepad2}
+          title="No games listed"
+          description="Games added from the admin panel appear here."
+        />
+      ) : (
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {data.games.map((game) => (
+            <GameCard key={game.id || game.slug} game={game} tournamentCount={counts[game.slug] || 0} />
+          ))}
+        </div>
+      )}
     </div>
   );
 }
