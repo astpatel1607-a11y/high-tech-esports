@@ -70,9 +70,9 @@ export default function TournamentForm({ tournament, games = [], configs = [], t
           entryFee: Number(form.entryFee) || 0,
           prizePool: Number(form.prizePool) || 0,
           totalSlots: Number(form.totalSlots) || 1,
-          startTime: form.startTime,
-          registrationClosesAt: form.registrationClosesAt,
-          roomRevealAt: form.roomRevealAt,
+          startTime: form.startTime ? new Date(form.startTime).toISOString() : "",
+          registrationClosesAt: form.registrationClosesAt ? new Date(form.registrationClosesAt).toISOString() : "",
+          roomRevealAt: form.roomRevealAt ? new Date(form.roomRevealAt).toISOString() : "",
           scoringConfigId: form.scoringConfigId,
           status: form.status,
           tieBreaker: form.tieBreaker,
@@ -228,7 +228,7 @@ export default function TournamentForm({ tournament, games = [], configs = [], t
             ))}
           </div>
 
-          <Button type="submit" disabled={busy} className="h-10 w-full font-heading text-[10px] font-bold uppercase tracking-[0.14em]">
+          <Button type="submit" disabled={busy || !form.gameSlug} className="h-10 w-full font-heading text-[10px] font-bold uppercase tracking-[0.14em]">
             {busy && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />}
             {tournament ? "Save changes" : "Create tournament"}
           </Button>

@@ -11,7 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { awardAchievement, updateUserAccess } from "@/lib/fn-admin";
 
-export default function UserRow({ member, gameSlugs = [] }) {
+export default function UserRow({ member, games = [] }) {
   const queryClient = useQueryClient();
   const update = useServerFn(updateUserAccess);
   const award = useServerFn(awardAchievement);
@@ -19,7 +19,7 @@ export default function UserRow({ member, gameSlugs = [] }) {
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [gameSlug, setGameSlug] = useState(gameSlugs[0] || "");
+  const [gameSlug, setGameSlug] = useState(games[0]?.slug || "");
   const suspended = Boolean(member.suspended);
 
   async function patch(data, key) {
@@ -64,7 +64,7 @@ export default function UserRow({ member, gameSlugs = [] }) {
       </div>
 
       <div className="flex flex-wrap items-center gap-1.5">
-        <Select value={member.role || "user"} onValueChange={(role) => patch({ role }, "role")}>
+        <Select disabled={Boolean(busy)} value={member.role || "user"} onValueChange={(role) => { if (role !== "admin" || window.confirm("Admins can see and change all data and manage users. Grant admin access?")) patch({ role }, "role"); }}>
           <SelectTrigger className="h-8 w-[110px] text-[11px]">
             <SelectValue />
           </SelectTrigger>
@@ -115,8 +115,8 @@ export default function UserRow({ member, gameSlugs = [] }) {
                 <Select value={gameSlug} onValueChange={setGameSlug}>
                   <SelectTrigger className="h-9 text-xs"><SelectValue placeholder="Pick a game" /></SelectTrigger>
                   <SelectContent>
-                    {gameSlugs.map((slug) => (
-                      <SelectItem key={slug} value={slug}>{slug}</SelectItem>
+                    {games.map((game) => (
+                      <SelectItem key={game.id} value={game.slug}>{game.name}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>

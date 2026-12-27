@@ -2,10 +2,13 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Trophy } from "lucide-react";
 import { useState } from "react";
-import EmptyState, { LoadingBlock } from "@/components/common/EmptyState";
+import EmptyState from "@/components/common/EmptyState";
 import TournamentCard from "@/components/tournaments/TournamentCard";
-import { fetchGames, fetchTournaments } from "@/lib/queries";
+import { fetchGames } from "@/lib/queries";
 import { cn } from "@/lib/utils";
+import useEntityPage from "@/hooks/useEntityPage";
+import QueryFeedback from "@/components/common/QueryFeedback";
+import LoadMore from "@/components/common/LoadMore";
 
 export const Route = createFileRoute("/_authed/tournaments/")({
   validateSearch: (search) => ({
@@ -26,19 +29,10 @@ function TournamentsPage() {
   const { game } = Route.useSearch();
   const [tab, setTab] = useState("all");
 
-  const { data, isLoading } = useQuery({
-    queryKey: ["tournaments-page"],
-    queryFn: async () => {
-      const [games, tournaments] = await Promise.all([fetchGames(), fetchTournaments()]);
-      return { games, tournaments };
-    },
-  });
-
-  const tournaments = (data?.tournaments || []).filter((row) => {
-    if (game && row.game_slug !== game) return false;
-    if (tab === "all") return true;
-    return row.status === tab;
-  });
+  const gamesQuery = useQuery({ queryKey: ["tournament-game-options"], queryFn: fetchGames });
+  const query = useEntityPage("Tournament", { published: true, ...(game ? { game_slug: game } : {}), ...(tab !== "all" ? { status: tab } : {}) }, "start_time", 12);
+  const data = { games: gamesQuery.data || [] };
+  const tournaments = query.items;
 
   return (
     <div className="animate-rise space-y-6">
@@ -90,8 +84,8 @@ function TournamentsPage() {
         ))}
       </div>
 
-      {isLoading ? (
-        <LoadingBlock label="Loading tournaments" />
+      {query.isPending || query.isError ? (
+        <QueryFeedback query={query} label="Loading tournaments" />
       ) : tournaments.length === 0 ? (
         <EmptyState
           icon={Trophy}
@@ -105,6 +99,7 @@ function TournamentsPage() {
           ))}
         </div>
       )}
+      {!query.isPending && !query.isError && <LoadMore query={query} />}
     </div>
   );
 }

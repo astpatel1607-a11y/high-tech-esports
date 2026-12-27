@@ -5,7 +5,7 @@ import { base44 } from "@/api/base44Client";
 import Panel from "@/components/common/Panel";
 import SectionHeader from "@/components/common/SectionHeader";
 import StatusBadge from "@/components/common/StatusBadge";
-import { LoadingBlock } from "@/components/common/EmptyState";
+import QueryFeedback from "@/components/common/QueryFeedback";
 import MatchAdminRow from "@/components/admin/MatchAdminRow";
 import NewMatchForm from "@/components/admin/NewMatchForm";
 import RegistrationRow from "@/components/admin/RegistrationRow";
@@ -14,6 +14,7 @@ import { formatINR, formatSlotDate } from "@/lib/brand";
 
 export const Route = createFileRoute("/_authed/admin/tournaments_/$tournamentId")({
   component: ManageTournament,
+  head: () => ({ meta: [{ title: "Tournament control room · High Tech Esports" }] }),
 });
 
 const asArray = (page) => (Array.isArray(page) ? page : page?.items || []);
@@ -21,7 +22,7 @@ const asArray = (page) => (Array.isArray(page) ? page : page?.items || []);
 function ManageTournament() {
   const { tournamentId } = Route.useParams();
 
-  const { data, isLoading } = useQuery({
+  const query = useQuery({
     queryKey: ["admin-tournament", tournamentId],
     queryFn: async () => {
       const [tournament, registrations, matches, rooms, results, stats, games] = await Promise.all([
@@ -45,9 +46,9 @@ function ManageTournament() {
     },
   });
 
-  if (isLoading || !data) return <LoadingBlock label="Loading tournament" />;
+  if (query.isPending || query.isError) return <QueryFeedback query={query} label="Loading tournament" />;
 
-  const { tournament, registrations, matches, rooms, results, stats, games } = data;
+  const { tournament, registrations, matches, rooms, results, stats, games } = query.data;
   const type = gameFormat(games, tournament.game_slug);
   const approved = registrations.filter((row) => row.status === "approved");
   const nextNumber = matches.length ? Math.max(...matches.map((row) => Number(row.match_number) || 0)) + 1 : 1;
@@ -82,7 +83,7 @@ function ManageTournament() {
 
       <section>
         <SectionHeader title="Matches" subtitle={`${matches.length} matches · ${type === "tactical_fps" ? "series scoring" : "placement scoring"}`} />
-        <NewMatchForm tournamentId={tournament.id} nextNumber={nextNumber} />
+        <NewMatchForm key={nextNumber} tournamentId={tournament.id} nextNumber={nextNumber} />
         <Panel className="mt-3 divide-y divide-white/5 p-2">
           {matches.length === 0 && (
             <p className="flex items-center gap-2 px-3 py-5 text-sm text-muted-foreground">
@@ -91,7 +92,7 @@ function ManageTournament() {
           )}
           {matches.map((match) => (
             <MatchAdminRow
-              key={match.id}
+              key={`${match.id}-${rooms.find((row) => row.match_id === match.id)?.updated_date || ""}`}
               match={match}
               room={rooms.find((row) => row.match_id === match.id)}
               registrations={registrations}

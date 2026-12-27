@@ -5,6 +5,7 @@ import { KeyRound, Loader2, Save, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import StatusBadge from "@/components/common/StatusBadge";
 import ResultEntryDialog from "@/components/admin/ResultEntryDialog";
+import EditMatchDialog from "@/components/admin/EditMatchDialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
@@ -83,10 +84,11 @@ export default function MatchAdminRow({ match, room, registrations, results, sta
             {match.scheduled_time ? formatSlotDate(match.scheduled_time) : "Time TBA"}
           </p>
         </div>
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <EditMatchDialog match={match} />
           <StatusBadge status={match.status} />
           {match.results_published && <StatusBadge status="approved" />}
-          <Select value={match.status || "scheduled"} onValueChange={(value) => patch({ status: value }, "status")}>
+          <Select disabled={Boolean(busy)} value={match.status || "scheduled"} onValueChange={(value) => patch({ status: value }, "status")}>
             <SelectTrigger className="h-7 w-[104px] text-[10px]"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="scheduled">Scheduled</SelectItem>
@@ -104,7 +106,7 @@ export default function MatchAdminRow({ match, room, registrations, results, sta
           <Button
             size="sm"
             variant="outline"
-            disabled={busy === "delete"}
+            disabled={Boolean(busy)}
             onClick={removeMatch}
             className="h-7 border-red-500/30 bg-red-500/10 px-2 text-red-300 hover:bg-red-500/20"
           >
@@ -113,7 +115,7 @@ export default function MatchAdminRow({ match, room, registrations, results, sta
         </div>
       </div>
 
-      <div className="grid gap-1.5 rounded-lg border border-white/10 bg-white/[0.02] p-2 sm:grid-cols-[1fr_1fr_1.2fr_auto] sm:items-end">
+      <div className="grid gap-2 rounded-lg border border-border bg-card p-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1.2fr_auto] lg:items-end">
         <div className="space-y-1">
           <p className="flex items-center gap-1 font-mono text-[9px] uppercase tracking-[0.14em] text-muted-foreground">
             <KeyRound className="h-2.5 w-2.5" /> Room ID
@@ -135,7 +137,7 @@ export default function MatchAdminRow({ match, room, registrations, results, sta
 
       <div className="flex items-center gap-2">
         <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-muted-foreground">Results published</span>
-        <Switch checked={Boolean(match.results_published)} onCheckedChange={(value) => patch({ publish: value }, "publish")} />
+        <Switch disabled={Boolean(busy)} checked={Boolean(match.results_published)} onCheckedChange={(value) => patch({ publish: value }, "publish")} />
       </div>
     </div>
   );

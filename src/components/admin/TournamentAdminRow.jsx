@@ -67,18 +67,18 @@ export default function TournamentAdminRow({ tournament, games, configs }) {
 
       <div className="flex flex-wrap items-center gap-2">
         <div className="flex items-center gap-1.5 rounded-lg border border-white/10 px-2 py-1">
-          <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-muted-foreground">Live</span>
-          <Switch checked={Boolean(tournament.published)} onCheckedChange={(value) => patch({ published: value }, "published")} />
+          <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-muted-foreground">Published</span>
+          <Switch disabled={Boolean(busy)} checked={Boolean(tournament.published)} onCheckedChange={(value) => patch({ published: value }, "published")} />
         </div>
         <div className="flex items-center gap-1.5 rounded-lg border border-white/10 px-2 py-1">
           <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-muted-foreground">Featured</span>
-          <Switch checked={Boolean(tournament.featured)} onCheckedChange={(value) => patch({ featured: value }, "featured")} />
+          <Switch disabled={Boolean(busy)} checked={Boolean(tournament.featured)} onCheckedChange={(value) => patch({ featured: value }, "featured")} />
         </div>
         <div className="flex items-center gap-1.5 rounded-lg border border-white/10 px-2 py-1">
           <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-muted-foreground">Reg open</span>
-          <Switch checked={tournament.registration_open !== false} onCheckedChange={(value) => patch({ registrationOpen: value }, "registration")} />
+          <Switch disabled={Boolean(busy)} checked={tournament.registration_open !== false} onCheckedChange={(value) => patch({ registrationOpen: value }, "registration")} />
         </div>
-        <Select value={tournament.status || "upcoming"} onValueChange={(value) => patch({ status: value }, "status")}>
+        <Select disabled={Boolean(busy)} value={tournament.status || "upcoming"} onValueChange={(value) => patch({ status: value }, "status")}>
           <SelectTrigger className="h-8 w-[118px] text-[11px]"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="upcoming">Upcoming</SelectItem>

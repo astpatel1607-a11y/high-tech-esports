@@ -79,7 +79,7 @@ export default function RegistrationRow({ registration }) {
           <Button
             size="sm"
             variant="outline"
-            disabled={Boolean(busy) || !slot}
+            disabled={Boolean(busy) || !slot || !["pending", "approved"].includes(registration.status)}
             onClick={() => run("assign_slot", Number(slot))}
             className="h-8 border-white/15 bg-white/5 font-heading text-[10px] font-bold uppercase tracking-[0.12em]"
           >

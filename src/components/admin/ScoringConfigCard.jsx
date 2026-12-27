@@ -14,6 +14,7 @@ import DeleteScoringProfile from "@/components/admin/DeleteScoringProfile";
 export default function ScoringConfigCard({ config, gameName }) {
   const queryClient = useQueryClient();
   const save = useServerFn(saveScoringConfig);
+  const [name, setName] = useState(config.name);
   const [placement, setPlacement] = useState((config.placement_points || []).join(", "));
   const [killPoints, setKillPoints] = useState(String(config.kill_points ?? 1));
   const [winPoints, setWinPoints] = useState(String(config.win_points ?? 3));
@@ -24,14 +25,17 @@ export default function ScoringConfigCard({ config, gameName }) {
   async function submit(event) {
     event.preventDefault();
     setBusy(true);
-    const placementPoints = placement
-      .split(",")
-      .map((value) => Number(value.trim()))
-      .filter((value) => Number.isFinite(value));
+    const placementPoints = placement.trim() ? placement.split(",").map((value) => Number(value.trim())) : [];
+    if (placementPoints.some((value) => !Number.isFinite(value) || value < 0)) {
+      toast.error("Placement points must be non-negative numbers separated by commas.");
+      setBusy(false);
+      return;
+    }
     try {
       await save({
         data: {
           id: config.id,
+          name,
           placementPoints,
           killPoints: Number(killPoints) || 0,
           winPoints: Number(winPoints) || 0,
@@ -64,6 +68,7 @@ export default function ScoringConfigCard({ config, gameName }) {
           </Button>
         </div>
 
+        <div className="space-y-1"><Label className="text-xs">Profile name</Label><Input value={name} onChange={(event) => setName(event.target.value)} minLength={3} maxLength={80} required /></div>
         {config.type === "tactical_fps" ? (
           <div className="grid grid-cols-2 gap-2">
             <div className="space-y-1">

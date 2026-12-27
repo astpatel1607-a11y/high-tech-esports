@@ -496,8 +496,8 @@ export const updateUserAccess = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     requireAdmin(context);
-    if (data.userId === context.user.id && data.role && data.role !== context.user.role) {
-      throw new Error("You cannot change your own role.");
+    if (data.userId === context.user.id && ((data.role && data.role !== context.user.role) || data.suspended === true)) {
+      throw new Error("You cannot remove your own admin access or suspend yourself.");
     }
     const db = context.getBase44().asServiceRole;
     const patch = {};

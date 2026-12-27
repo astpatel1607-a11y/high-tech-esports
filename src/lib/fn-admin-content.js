@@ -209,6 +209,7 @@ export const saveScoringConfig = createServerFn({ method: "POST" })
   .validator(
     z.object({
       id: z.string().min(1),
+      name: z.string().trim().min(3).max(80).optional(),
       placementPoints: z.array(z.number().min(0).max(1000)).max(64),
       killPoints: z.number().min(0).max(100),
       winPoints: z.number().min(0).max(100),
@@ -220,6 +221,7 @@ export const saveScoringConfig = createServerFn({ method: "POST" })
     requireAdmin(context);
     const db = context.getBase44().asServiceRole;
     await db.entities.ScoringConfig.update(data.id, {
+      ...(data.name ? { name: data.name } : {}),
       placement_points: data.placementPoints,
       kill_points: data.killPoints,
       win_points: data.winPoints,
