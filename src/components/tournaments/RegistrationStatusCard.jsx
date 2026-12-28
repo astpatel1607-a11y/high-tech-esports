@@ -1,12 +1,12 @@
 import { useState } from "react";
-import { CheckCircle2, Clock, Loader2, ShieldCheck, XCircle } from "lucide-react";
+import { CheckCircle2, Clock, Loader2, RotateCcw, ShieldCheck, XCircle } from "lucide-react";
 import PaymentQr from "@/components/payments/PaymentQr";
 import StatusBadge from "@/components/common/StatusBadge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatINR } from "@/lib/brand";
 
-export default function RegistrationStatusCard({ registration, payment, onCancel, onPay, busy }) {
+export default function RegistrationStatusCard({ registration, payment, onCancel, onPay, onRestart, busy }) {
   const [utr, setUtr] = useState("");
   const fee = Number(registration.entry_fee || 0);
   const paymentStatus = payment?.status || registration.payment_status;
@@ -45,7 +45,13 @@ export default function RegistrationStatusCard({ registration, payment, onCancel
       {registration.status === "rejected" && (
         <p className="flex items-start gap-2 rounded-lg border border-red-500/25 bg-red-500/5 p-2.5 text-[11px] text-red-200/90">
           <XCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-          Registration rejected by the admin team.
+          Registration rejected by the admin team. You can start a fresh registration for this tournament.
+        </p>
+      )}
+      {registration.status === "cancelled" && (
+        <p className="flex items-start gap-2 rounded-lg border border-white/15 bg-white/5 p-2.5 text-[11px] text-muted-foreground">
+          <XCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+          Registration cancelled. You can start a fresh registration for this tournament.
         </p>
       )}
 
@@ -96,6 +102,17 @@ export default function RegistrationStatusCard({ registration, payment, onCancel
         >
           Cancel registration
         </button>
+      )}
+
+      {(registration.status === "rejected" || registration.status === "cancelled") && onRestart && (
+        <Button
+          type="button"
+          onClick={onRestart}
+          disabled={busy}
+          className="h-10 w-full font-heading text-[10px] font-bold uppercase tracking-[0.16em]"
+        >
+          <RotateCcw className="h-3.5 w-3.5" /> Register again
+        </Button>
       )}
     </div>
   );

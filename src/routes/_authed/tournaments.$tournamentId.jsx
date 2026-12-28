@@ -100,8 +100,13 @@ function TournamentDetailPage() {
   });
   const publishedMatches = matches.filter((match) => match.results_published);
   const slotsLeft = Math.max(0, Number(tournament.total_slots || 0) - Number(tournament.slots_booked || 0));
+  const liveRegistration =
+    myRegistration && ["pending", "approved"].includes(myRegistration.status) ? myRegistration : null;
   const canRegister =
-    tournament.registration_open && tournament.status !== "completed" && tournament.status !== "cancelled" && !myRegistration;
+    tournament.registration_open &&
+    tournament.status !== "completed" &&
+    tournament.status !== "cancelled" &&
+    !liveRegistration;
 
   return (
     <div className="animate-rise space-y-6">
@@ -203,10 +208,10 @@ function TournamentDetailPage() {
         <div className="space-y-4">
           <Panel glow className="p-4">
             <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-primary">Your entry</p>
-            {myRegistration ? (
+            {liveRegistration ? (
               <div className="mt-3">
                 <RegistrationStatusCard
-                  registration={myRegistration}
+                  registration={liveRegistration}
                   payment={payment}
                   busy={cancelMutation.isPending || payMutation.isPending}
                   onCancel={() => {
@@ -214,6 +219,25 @@ function TournamentDetailPage() {
                   }}
                   onPay={(utr) => payMutation.mutate(utr)}
                 />
+              </div>
+            ) : myRegistration ? (
+              <div className="mt-3 space-y-3">
+                <RegistrationStatusCard
+                  registration={myRegistration}
+                  payment={payment}
+                  busy={false}
+                  onRestart={canRegister ? () => setDialogOpen(true) : undefined}
+                />
+                {!canRegister && (
+                  <p className="flex items-center gap-2 text-[12px] text-muted-foreground">
+                    <Lock className="h-3.5 w-3.5 text-primary/70" />
+                    {tournament.status === "completed"
+                      ? "This tournament has finished."
+                      : tournament.registration_open
+                        ? "All slots are booked."
+                        : "Registration is closed for this event."}
+                  </p>
+                )}
               </div>
             ) : canRegister ? (
               <div className="mt-3 space-y-3">

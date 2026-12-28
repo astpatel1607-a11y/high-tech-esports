@@ -95,7 +95,7 @@ export const reviewRegistration = createServerFn({ method: "POST" })
 
     const messages = {
       approve: `Your team ${registration.team_name} is approved for ${registration.tournament_name}. Slot #${patch.slot_number || registration.slot_number}.`,
-      reject: `Your registration for ${registration.tournament_name} was rejected. Contact the admin team for details.`,
+      reject: `Your registration for ${registration.tournament_name} was rejected. You can start a fresh registration from the tournament page.`,
       assign_slot: `Your slot for ${registration.tournament_name} is now #${data.slotNumber}.`,
     };
     await notifyUser(
