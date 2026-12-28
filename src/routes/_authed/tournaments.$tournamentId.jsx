@@ -22,6 +22,7 @@ import { formatINR } from "@/lib/brand";
 import { cancelRegistration, getTournamentRoster, submitPayment } from "@/lib/fn-players";
 import { configForGame, fetchConfigs, fetchGames, fetchTournamentResults, gameFormat } from "@/lib/queries";
 import { buildStandings } from "@/lib/scoring";
+import { effectiveTournamentStatus } from "@/lib/tournamentStatus";
 
 export const Route = createFileRoute("/_authed/tournaments/$tournamentId")({
   component: TournamentDetailPage,
@@ -115,7 +116,7 @@ function TournamentDetailPage() {
           <div className="absolute inset-x-4 bottom-4 flex flex-wrap items-end justify-between gap-3">
             <div>
               <div className="flex items-center gap-2">
-                <StatusBadge status={tournament.status} />
+                <StatusBadge status={effectiveTournamentStatus(tournament)} />
                 <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-foreground/80">
                   {tournament.game_name}
                 </span>

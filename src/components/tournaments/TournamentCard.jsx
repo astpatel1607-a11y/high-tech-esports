@@ -4,6 +4,7 @@ import Panel from "@/components/common/Panel";
 import StatusBadge from "@/components/common/StatusBadge";
 import { Image } from "@/components/ui/image";
 import { formatINR, formatSlotDate } from "@/lib/brand";
+import { effectiveTournamentStatus } from "@/lib/tournamentStatus";
 
 export default function TournamentCard({ tournament }) {
   const booked = Number(tournament.slots_booked || 0);
@@ -21,7 +22,7 @@ export default function TournamentCard({ tournament }) {
           )}
           <div className="absolute inset-0 bg-gradient-to-t from-[hsl(220_46%_6%)] to-transparent" />
           <div className="absolute left-3 top-3">
-            <StatusBadge status={tournament.status} />
+            <StatusBadge status={effectiveTournamentStatus(tournament)} />
           </div>
           <span className="absolute bottom-2.5 right-3 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-foreground/80">
             {tournament.game_name || tournament.game_slug}

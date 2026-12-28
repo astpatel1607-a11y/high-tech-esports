@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Trophy } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import EmptyState from "@/components/common/EmptyState";
 import TournamentCard from "@/components/tournaments/TournamentCard";
 import { fetchGames } from "@/lib/queries";
@@ -25,12 +25,27 @@ const TABS = [
   { key: "completed", label: "Completed" },
 ];
 
+// Every tournament sits in exactly one bucket: running ones are live, future ones are
+// upcoming and finished ones are completed.
+const TAB_FILTERS = {
+  live: (now) => ({ $or: [{ status: "live" }, { status: "upcoming", start_time: { $lte: now } }] }),
+  upcoming: (now) => ({
+    $or: [
+      { status: "upcoming", start_time: { $gt: now } },
+      { status: "upcoming", start_time: { $exists: false } },
+    ],
+  }),
+  completed: () => ({ status: "completed" }),
+};
+
 function TournamentsPage() {
   const { game } = Route.useSearch();
   const [tab, setTab] = useState("all");
 
   const gamesQuery = useQuery({ queryKey: ["tournament-game-options"], queryFn: fetchGames });
-  const query = useEntityPage("Tournament", { published: true, ...(game ? { game_slug: game } : {}), ...(tab !== "all" ? { status: tab } : {}) }, "start_time", 12);
+  const now = useMemo(() => new Date().toISOString(), []);
+  const statusFilter = TAB_FILTERS[tab] ? TAB_FILTERS[tab](now) : {};
+  const query = useEntityPage("Tournament", { published: true, ...(game ? { game_slug: game } : {}), ...statusFilter }, "start_time", 12);
   const data = { games: gamesQuery.data || [] };
   const tournaments = query.items;
 
