@@ -1,8 +1,9 @@
 import { useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Loader2, Plus, Trash2 } from "lucide-react";
+import { ImagePlus, Loader2, Plus, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -12,6 +13,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Image } from "@/components/ui/image";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import PaymentQr from "@/components/payments/PaymentQr";
@@ -32,6 +34,8 @@ export default function RegistrationDialog({ tournament, open, onOpenChange, onR
   const [utr, setUtr] = useState("");
   const [members, setMembers] = useState([]);
   const [agree, setAgree] = useState(false);
+  const [logoUrl, setLogoUrl] = useState("");
+  const [logoBusy, setLogoBusy] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -41,6 +45,8 @@ export default function RegistrationDialog({ tournament, open, onOpenChange, onR
     setCaptainGameId("");
     setUtr("");
     setAgree(false);
+    setLogoUrl("");
+    setLogoBusy(false);
     setMembers(Array.from({ length: starters }, emptyMember));
   }, [open, starters]);
 
@@ -54,6 +60,20 @@ export default function RegistrationDialog({ tournament, open, onOpenChange, onR
     onError: (error) => toast.error(error?.message || "Could not complete your registration."),
   });
 
+  async function pickLogo(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setLogoBusy(true);
+    try {
+      const { file_url } = await base44.integrations.Core.UploadPublicFile({ file });
+      setLogoUrl(file_url);
+    } catch (error) {
+      toast.error("Could not upload that picture. Try a smaller image.");
+    } finally {
+      setLogoBusy(false);
+    }
+  }
+
   function submit(event) {
     event.preventDefault();
     const roster = members.filter((member) => member.name && member.ign && member.game_id);
@@ -63,6 +83,10 @@ export default function RegistrationDialog({ tournament, open, onOpenChange, onR
     }
     if (roster.length < starters) {
       toast.error(`Add all ${starters} teammates with name, IGN and game ID.`);
+      return;
+    }
+    if (!logoUrl) {
+      toast.error("Upload your team picture to register.");
       return;
     }
     if (fee > 0 && utr.trim().length < 4) {
@@ -79,6 +103,7 @@ export default function RegistrationDialog({ tournament, open, onOpenChange, onR
       teamTag: teamTag.trim(),
       captainIgn: captainIgn.trim(),
       captainGameId: captainGameId.trim(),
+      logoUrl,
       members: roster.map((member) => ({
         name: member.name.trim(),
         ign: member.ign.trim(),
@@ -115,6 +140,25 @@ export default function RegistrationDialog({ tournament, open, onOpenChange, onR
             <div className="space-y-1.5">
               <Label htmlFor="team-tag" className="text-[11px] uppercase tracking-wider text-muted-foreground">Tag</Label>
               <Input id="team-tag" value={teamTag} onChange={(event) => setTeamTag(event.target.value)} placeholder="NOVA" maxLength={6} />
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label className="text-[11px] uppercase tracking-wider text-muted-foreground">Team picture (required)</Label>
+            <div className="flex items-center gap-3">
+              <label className="relative flex h-16 w-16 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-xl border border-dashed border-primary/40 bg-primary/5 text-primary">
+                <input type="file" accept="image/*" onChange={pickLogo} className="absolute inset-0 cursor-pointer opacity-0" />
+                {logoUrl ? (
+                  <Image src={logoUrl} alt="Team picture" className="h-full w-full" />
+                ) : logoBusy ? (
+                  <Loader2 className="h-5 w-5 animate-spin" />
+                ) : (
+                  <ImagePlus className="h-5 w-5" />
+                )}
+              </label>
+              <p className="text-[11px] leading-relaxed text-muted-foreground">
+                Upload your team logo or team photo. It appears on your slot and team profile.
+              </p>
             </div>
           </div>
 
