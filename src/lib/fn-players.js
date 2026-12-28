@@ -9,6 +9,18 @@ async function notifyUser(db, userId, title, message, type, link) {
   await db.entities.Notification.create({ user_id: userId, title, message, type, link, is_read: false });
 }
 
+const normalizeUtr = (value) => String(value || "").replace(/\s+/g, "").toUpperCase();
+
+async function assertUtrUnused(db, utr) {
+  const normalized = normalizeUtr(utr);
+  if (!normalized) return "";
+  const { items } = await db.entities.Payment.filter({ utr: normalized }, { limit: 1 });
+  if (items.length) {
+    throw new Error("This UTR has already been submitted. Enter the transaction ID of your own payment.");
+  }
+  return normalized;
+}
+
 const memberSchema = z.object({
   name: z.string().trim().min(1).max(40),
   ign: z.string().trim().min(1).max(24),
@@ -76,6 +88,9 @@ export const registerForTournament = createServerFn({ method: "POST" })
       ...data.members.map((member) => ({ ...member, is_captain: false })),
     ];
 
+    const entryFee = Number(tournament.entry_fee || 0);
+    const utr = entryFee > 0 && data.utr ? await assertUtrUnused(db, data.utr) : "";
+
     const team = await caller.entities.Team.create({
       name: data.teamName,
       tag: (data.teamTag || data.teamName.slice(0, 4)).toUpperCase(),
@@ -86,7 +101,6 @@ export const registerForTournament = createServerFn({ method: "POST" })
       status: "active",
     });
 
-    const entryFee = Number(tournament.entry_fee || 0);
     const registration = await caller.entities.Registration.create({
       tournament_id: tournament.id,
       tournament_name: tournament.name,
@@ -107,7 +121,7 @@ export const registerForTournament = createServerFn({ method: "POST" })
 
     await db.entities.Tournament.update(tournament.id, { slots_booked: active.length + 1 });
 
-    if (entryFee > 0 && data.utr) {
+    if (entryFee > 0 && utr) {
       await caller.entities.Payment.create({
         registration_id: registration.id,
         tournament_id: tournament.id,
@@ -116,7 +130,7 @@ export const registerForTournament = createServerFn({ method: "POST" })
         user_id: user.id,
         user_name: user.full_name || user.email,
         amount: entryFee,
-        utr: data.utr,
+        utr,
         status: "pending",
       });
     }
@@ -197,6 +211,16 @@ export const submitPayment = createServerFn({ method: "POST" })
     }
     if (registration.payment_status === "approved") throw new Error("This entry fee is already approved.");
 
+    const { items: openPayments } = await db.entities.Payment.filter(
+      { registration_id: registration.id, status: "pending" },
+      { limit: 1 },
+    );
+    if (openPayments.length) {
+      throw new Error("You already submitted a UTR for this entry fee. Wait for admin verification.");
+    }
+
+    const utr = await assertUtrUnused(db, data.utr);
+
     const payment = await caller.entities.Payment.create({
       registration_id: registration.id,
       tournament_id: registration.tournament_id,
@@ -205,7 +229,7 @@ export const submitPayment = createServerFn({ method: "POST" })
       user_id: user.id,
       user_name: user.full_name || user.email,
       amount: Number(registration.entry_fee || 0),
-      utr: data.utr,
+      utr,
       note: data.note,
       status: "pending",
     });

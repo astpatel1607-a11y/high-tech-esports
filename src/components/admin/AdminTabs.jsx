@@ -7,6 +7,7 @@ const TABS = [
   { label: "Tournaments", to: "/admin/tournaments" },
   { label: "Registrations", to: "/admin/registrations" },
   { label: "Payments", to: "/admin/payments" },
+  { label: "Point table", to: "/admin/point-table" },
   { label: "Users", to: "/admin/users" },
   { label: "Announcements", to: "/admin/announcements" },
   { label: "Scoring", to: "/admin/scoring" },
