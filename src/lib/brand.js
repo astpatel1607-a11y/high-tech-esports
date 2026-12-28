@@ -1,7 +1,7 @@
 export const APP_NAME = "High Tech Esports";
 
 export const LOGO_URL =
-  "https://media.base44.com/images/public/user_6aad2f5e5c91d6d76a66c940/0ee372160eb5685a41bfb6719ab138a1_A54B5754-1A7A-4ECC-91D6-9EEDCC118271.png";
+  "https://base44.app/api/apps/6b312f1050fe194e4d1e67ae/files/mp/public/6b312f1050fe194e4d1e67ae/b7fa99911243051531de61059851fe79_high-tech-esports-logo.jpg";
 
 export const HERO_IMAGE = "";
 
