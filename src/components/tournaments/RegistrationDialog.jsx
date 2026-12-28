@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import PaymentQr from "@/components/payments/PaymentQr";
 import { formatINR } from "@/lib/brand";
 import { registerForTournament } from "@/lib/fn-players";
 
@@ -168,8 +169,9 @@ export default function RegistrationDialog({ tournament, open, onOpenChange, onR
               <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-amber-300">
                 Entry fee {formatINR(fee)} · payment verification
               </p>
+              <PaymentQr amount={fee} className="mb-3" />
               <p className="text-[11px] leading-relaxed text-muted-foreground">
-                {tournament.contact_note || "Pay the entry fee to the admin UPI and submit the transaction ID (UTR) below. Your slot is confirmed once an admin verifies the payment."}
+                {tournament.contact_note || "Your slot is confirmed once an admin verifies the payment."}
               </p>
               <Input value={utr} onChange={(event) => setUtr(event.target.value)} placeholder="UTR / transaction ID" maxLength={40} />
             </div>

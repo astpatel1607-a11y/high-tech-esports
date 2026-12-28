@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { CheckCircle2, Clock, Loader2, ShieldCheck, XCircle } from "lucide-react";
+import PaymentQr from "@/components/payments/PaymentQr";
 import StatusBadge from "@/components/common/StatusBadge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -63,6 +64,7 @@ export default function RegistrationStatusCard({ registration, payment, onCancel
               {paymentStatus === "rejected" && (
                 <p className="text-[11px] text-red-300">Previous payment was rejected. Submit a valid UTR.</p>
               )}
+              <PaymentQr amount={fee} />
               <div className="flex gap-2">
                 <Input
                   value={utr}
