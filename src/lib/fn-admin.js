@@ -462,18 +462,42 @@ export const updateMatchRoom = createServerFn({ method: "POST" })
     else await db.entities.MatchRoom.create(payload);
 
     if (data.roomId) {
+      // Only players who actually took part in this tournament (approved registrations).
       const { items: registrations } = await db.entities.Registration.filter(
         { tournament_id: match.tournament_id, status: "approved" },
         { limit: 60 },
       );
-      const captains = [...new Set(registrations.map((row) => row.captain_user_id).filter(Boolean))];
+      const participants = [
+        ...new Set(
+          registrations
+            .flatMap((row) => [
+              row.captain_user_id,
+              row.created_by_id,
+              ...(row.members || []).map((member) => member.user_id),
+            ])
+            .filter(Boolean),
+        ),
+      ];
+
+      const revealTime = data.revealAt ? new Date(data.revealAt).getTime() : 0;
+      const revealed = !revealTime || revealTime <= Date.now();
+      const credentials = [
+        `Room ID: ${data.roomId}`,
+        data.roomPassword ? `Password: ${data.roomPassword}` : "",
+      ]
+        .filter(Boolean)
+        .join(" · ");
+      const message = revealed
+        ? `${match.tournament_name} · Match ${match.match_number} — ${credentials}`
+        : `Room details for ${match.tournament_name} match ${match.match_number} unlock on ${data.revealAt}. The room ID and password will reach you here.`;
+
       await Promise.all(
-        captains.slice(0, 40).map((userId) =>
+        participants.slice(0, 60).map((userId) =>
           notifyUser(
             db,
             userId,
-            "Room details updated",
-            `Room details for ${match.tournament_name} match ${match.match_number} are available in the match room.`,
+            revealed ? "Room ID & password" : "Room details updated",
+            message,
             "room_details",
             `/matches/${match.id}`,
           ),

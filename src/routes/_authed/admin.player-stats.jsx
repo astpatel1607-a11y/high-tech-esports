@@ -226,7 +226,7 @@ function PlayerStatsPage() {
               </section>
 
               <section className="space-y-2">
-                <SectionHeader title="MVP post" subtitle="Mark an MVP above, then download the post." />
+                <SectionHeader title="MVP post" subtitle="Top 5 players of this match, ready to post." />
                 <MvpPost tournament={tournaments.find((row) => row.id === activeTournamentId)} match={match} stats={matchStats} />
               </section>
             </div>
