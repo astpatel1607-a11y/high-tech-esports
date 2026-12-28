@@ -11,16 +11,13 @@ export function AuthLayout({ icon: Icon, title, subtitle, footer, children }) {
       <div className="relative w-full max-w-md">
         <div className="mb-8 flex flex-col items-center text-center">
           <div className="relative">
-            <div className="absolute inset-0 rounded-full bg-primary/35 blur-2xl" aria-hidden="true" />
+            <div className="absolute inset-0 rounded-2xl bg-primary/35 blur-2xl" aria-hidden="true" />
             <Image
               src={LOGO_URL}
               alt={`${APP_NAME} logo`}
-              className="relative h-28 w-28 rounded-full ring-1 ring-primary/40 sm:h-32 sm:w-32"
+              className="relative h-28 w-28 rounded-2xl ring-1 ring-primary/40 sm:h-32 sm:w-32"
             />
           </div>
-          <p className="mt-5 font-heading text-xs font-bold uppercase tracking-[0.45em] text-primary">
-            High Tech Esports
-          </p>
           <h1 className="mt-3 flex items-center gap-2 font-heading text-xl font-bold uppercase tracking-[0.14em] text-foreground">
             {Icon && <Icon className="h-5 w-5 text-primary" aria-hidden="true" />}
             {title}

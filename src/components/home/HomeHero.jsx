@@ -13,7 +13,7 @@ export default function HomeHero({ firstName, liveCount = 0 }) {
         src={LOGO_URL}
         alt=""
         aria-hidden="true"
-        className="pointer-events-none absolute -bottom-12 right-2 hidden h-60 w-60 rounded-full opacity-25 sm:block"
+        className="pointer-events-none absolute -bottom-12 right-2 hidden h-60 w-60 rounded-3xl opacity-25 sm:block"
       />
 
       <div className="relative p-6 sm:p-9">
