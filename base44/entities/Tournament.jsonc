@@ -92,6 +92,15 @@
     },
     "contact_note": {
       "type": "string"
+    },
+    "sheet_id": {
+      "type": "string"
+    },
+    "sheet_url": {
+      "type": "string"
+    },
+    "sheet_synced_at": {
+      "type": "string"
     }
   },
   "required": [

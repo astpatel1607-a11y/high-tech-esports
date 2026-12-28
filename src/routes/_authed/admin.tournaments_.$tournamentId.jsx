@@ -9,6 +9,7 @@ import QueryFeedback from "@/components/common/QueryFeedback";
 import MatchAdminRow from "@/components/admin/MatchAdminRow";
 import NewMatchForm from "@/components/admin/NewMatchForm";
 import RegistrationRow from "@/components/admin/RegistrationRow";
+import TournamentSheetSync from "@/components/admin/TournamentSheetSync";
 import { fetchGames, gameFormat } from "@/lib/queries";
 import { formatINR, formatSlotDate } from "@/lib/brand";
 
@@ -80,6 +81,11 @@ function ManageTournament() {
           </div>
         </div>
       </Panel>
+
+      <section>
+        <SectionHeader title="Payments sheet" subtitle="Push this tournament's payments into your own Google Sheet" />
+        <TournamentSheetSync tournament={tournament} />
+      </section>
 
       <section>
         <SectionHeader title="Matches" subtitle={`${matches.length} matches · ${type === "tactical_fps" ? "series scoring" : "placement scoring"}`} />
