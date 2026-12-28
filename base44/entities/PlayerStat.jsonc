@@ -11,6 +11,9 @@
     "game_slug": {
       "type": "string"
     },
+    "match_number": {
+      "type": "number"
+    },
     "team_id": {
       "type": "string"
     },
@@ -32,6 +35,10 @@
       "default": 0
     },
     "assists": {
+      "type": "number",
+      "default": 0
+    },
+    "damage": {
       "type": "number",
       "default": 0
     },
